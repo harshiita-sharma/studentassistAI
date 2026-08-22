@@ -399,7 +399,103 @@ Please check that your Gemini API key is configured correctly.
 Error:
 `{str(e)}`
 """
+# ============================================================
+# AI PDF ASSISTANT
+# ============================================================
 
+def pdf_assistant():
+
+    st.subheader("📄 AI PDF Assistant")
+
+    uploaded_file = st.file_uploader(
+        "Upload your study notes, syllabus, or PDF",
+        type=["pdf"]
+    )
+
+    if uploaded_file is None:
+        st.info("📌 Upload a PDF to start asking questions.")
+        return
+
+    try:
+        reader = PdfReader(uploaded_file)
+
+        extracted_text = ""
+
+        for page in reader.pages:
+            page_text = page.extract_text()
+
+            if page_text:
+                extracted_text += page_text + "\n"
+
+        if not extracted_text.strip():
+            st.warning(
+                "⚠️ I couldn't extract readable text from this PDF."
+            )
+            return
+
+        st.success(
+            f"✅ PDF uploaded successfully — "
+            f"{len(reader.pages)} page(s)"
+        )
+
+        question = st.text_input(
+            "💬 Ask a question about your PDF",
+            placeholder="Example: Explain the main concepts in this chapter."
+        )
+
+        if st.button(
+            "🤖 Ask Gemini",
+            use_container_width=True
+        ):
+
+            if not question.strip():
+                st.warning("Please enter a question first.")
+                return
+
+            with st.spinner("Gemini is analyzing your document..."):
+
+                prompt = f"""
+You are StudentAssist AI, an academic assistant.
+
+Answer the student's question using the uploaded study
+material below.
+
+Rules:
+- Use the document as the main source.
+- Explain concepts in simple student-friendly language.
+- If the answer cannot be found in the document, clearly say so.
+- Do not invent information.
+- Use bullet points when useful.
+
+Student question:
+{question}
+
+Uploaded study material:
+{extracted_text[:30000]}
+"""
+
+                try:
+
+                    response = client.models.generate_content(
+                        model="gemini-3.6-flash",
+                        contents=prompt
+                    )
+
+                    st.markdown("### 🤖 StudentAssist AI")
+
+                    st.markdown(response.text)
+
+                except Exception as e:
+
+                    st.error(
+                        f"Unable to generate the answer: {e}"
+                    )
+
+    except Exception as e:
+
+        st.error(
+            f"Unable to read this PDF: {e}"
+        )
 
 # ============================================================
 # ATTENDANCE CALCULATOR
@@ -560,8 +656,9 @@ with st.sidebar:
         [
             "Chat Assistant",
             "Attendance Calculator",
-            "Study Plan Generator"
-            "AI PDF Summarizer"
+            "Study Plan Generator",
+            "AI PDF Assistant"
+
         ]
     )
 
@@ -679,6 +776,9 @@ if tool == "Attendance Calculator":
 elif tool == "Study Plan Generator":
 
     study_planner()
+elif tool == "AI PDF Assistant":
+
+    pdf_assistant()
 
 else:
 
